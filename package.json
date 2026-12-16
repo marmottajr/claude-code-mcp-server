@@ -1,0 +1,17 @@
+{
+  "name": "claude-code-mcp",
+  "version": "0.1.0",
+  "description": "Servidor MCP sem dependências que executa tarefas do Claude Code de forma assíncrona",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "claude-code-mcp": "bin/claude-code-mcp.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

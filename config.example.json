@@ -1,0 +1,21 @@
+{
+  "allowed_roots": ["~/projetos"],
+  "claude_bin": "claude",
+  "max_concurrent": 2,
+  "default_timeout_seconds": 1800,
+  "max_timeout_seconds": 7200,
+  "webhook_url": "https://example.invalid/hook",
+  "webhook_secret": "<FILL_IN>",
+  "webhook_token": null,
+  "webhook_timeout_seconds": 10,
+  "webhook_max_attempts": 3,
+  "http_token": "<FILL_IN>",
+  "extra_allowed_tools": [],
+  "extra_disallowed_tools": [],
+  "model": null,
+  "setting_sources": "user",
+  "auto_update": true,
+  "update_check_interval_hours": 8,
+  "update_timeout_seconds": 300,
+  "update_command": null
+}

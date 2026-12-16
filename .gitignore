@@ -1,0 +1,17 @@
+node_modules/
+*.log
+.env
+.env.*
+config.json
+.claude-code-mcp/
+data/
+jobs/
+logs/
+slots/
+.DS_Store
+
+# Segredos de deploy (nunca versionar)
+secrets/
+*.token
+cf_tunnel_token
+http_token
