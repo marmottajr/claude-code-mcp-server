@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Modelo: __HOME__ e __NODE__ são substituídos por deploy/install-launchagent.sh -->
+<!-- Template: __HOME__ and __NODE__ are replaced by deploy/install-launchagent.sh -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>

@@ -16,7 +16,7 @@ export function clampTimeout(value, config) {
   if (value === undefined || value === null) {
     return Math.min(config.default_timeout_seconds, config.max_timeout_seconds);
   }
-  if (!Number.isInteger(value) || value < 1) throw new JobError('timeout_seconds deve ser inteiro >= 1');
+  if (!Number.isInteger(value) || value < 1) throw new JobError('timeout_seconds must be an integer >= 1');
   return Math.min(value, config.max_timeout_seconds);
 }
 
@@ -40,8 +40,8 @@ export function spawnWorker(jobId, { home, env = process.env } = {}) {
 
 /** Creates a queued job and starts its worker. Returns immediately. */
 export function startJob({ store, config, home, repository, request, mode = 'read_only', timeout_seconds, model = null, parent = null }) {
-  if (!MODES.includes(mode)) throw new JobError(`mode inválido: ${mode}`);
-  if (typeof request !== 'string' || request.trim() === '') throw new JobError('request é obrigatório');
+  if (!MODES.includes(mode)) throw new JobError(`invalid mode: ${mode}`);
+  if (typeof request !== 'string' || request.trim() === '') throw new JobError('request is required');
   if (request.length > 50000) throw new JobError('request excede 50000 caracteres');
   const repo = resolveRepository(repository, config);
   const job = store.create({
@@ -67,11 +67,11 @@ export function startJob({ store, config, home, repository, request, mode = 'rea
 /** Continues a finished job (new job with --resume <session_id>). */
 export function continueJob({ store, config, home, job_id, request, mode, timeout_seconds }) {
   const parent = store.get(job_id);
-  if (!parent) throw new JobError('job não encontrado');
+  if (!parent) throw new JobError('job not found');
   if (parent.status === 'queued' || parent.status === 'running') {
-    throw new JobError(`job ${job_id} ainda está ${parent.status}; aguarde terminar`);
+    throw new JobError(`job ${job_id} is still ${parent.status}; wait for it to finish`);
   }
-  if (!parent.session_id) throw new JobError(`job ${job_id} não tem session_id para retomar`);
+  if (!parent.session_id) throw new JobError(`job ${job_id} has no session_id to resume`);
   return startJob({
     store,
     config,

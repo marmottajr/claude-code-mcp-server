@@ -179,7 +179,7 @@ test('failure is recorded, counts as a check, job still completes with claude ru
   assert.equal(j.status, 'completed', j.error);
   assert.equal(j.claude_update.checked, true);
   assert.equal(j.claude_update.result, 'failed');
-  assert.match(j.claude_update.error, /código 1/);
+  assert.match(j.claude_update.error, /code 1/);
   assert.match(j.claude_update.error, /network unreachable/);
   assert.equal(invocations(ctx.env.state).length, 1);
   const s = ctx.readState();
@@ -209,7 +209,7 @@ test('timeout -> killed and recorded as failed; job completes', async () => {
   const j = await runTask(ctx);
   assert.equal(j.status, 'completed', j.error);
   assert.equal(j.claude_update.result, 'failed');
-  assert.match(j.claude_update.error, /timeout após 1s/);
+  assert.match(j.claude_update.error, /timeout after 1s/);
   assert.ok(Date.now() - t0 < 30000, 'did not wait for the 60 s sleep');
   assert.equal(ctx.readState().last_result, 'failed');
   assert.equal(invocations(ctx.env.state).length, 1);

@@ -1,7 +1,7 @@
-# Cloudflare Tunnel próprio do claude-code-mcp (não reutilize o túnel/token do WhatsApp MCP).
-# O token do túnel NÃO fica aqui: é lido de um arquivo fora do git (modo 600).
-#   Padrão: ~/.claude-code-mcp/secrets/cf_tunnel_token  (sobrescreva com CF_TUNNEL_TOKEN_FILE)
-# Subir:  docker compose -f deploy/tunnel/compose.yaml up -d
+# Cloudflare Tunnel dedicated to claude-code-mcp (do not reuse the WhatsApp MCP tunnel/token).
+# The tunnel token is NOT stored here: it is read from a file outside git (mode 600).
+#   Default: ~/.claude-code-mcp/secrets/cf_tunnel_token  (override with CF_TUNNEL_TOKEN_FILE)
+# Start:  docker compose -f deploy/tunnel/compose.yaml up -d
 services:
   cloudflared:
     image: cloudflare/cloudflared:2026.12.0

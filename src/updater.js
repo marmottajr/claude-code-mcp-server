@@ -250,14 +250,14 @@ export async function performUpdate(config, { home }) {
   const version_after = await readClaudeVersion(claudeBin, env, cwd);
 
   const problems = [];
-  if (r.spawnError) problems.push(`falha ao iniciar o comando de atualização: ${r.spawnError}`);
-  if (r.timedOut) problems.push(`timeout após ${config.update_timeout_seconds}s (processo encerrado)`);
-  else if (r.code !== 0 && !r.spawnError) problems.push(r.code === null ? `encerrado por sinal ${r.signal}` : `saiu com código ${r.code}`);
-  if (problems.length === 0 && !version_after) problems.push('não foi possível ler a versão após a atualização (claude --version)');
+  if (r.spawnError) problems.push(`failed to start the update command: ${r.spawnError}`);
+  if (r.timedOut) problems.push(`timeout after ${config.update_timeout_seconds}s (process killed)`);
+  else if (r.code !== 0 && !r.spawnError) problems.push(r.code === null ? `killed by signal ${r.signal}` : `exited with code ${r.code}`);
+  if (problems.length === 0 && !version_after) problems.push('could not read the version after the update (claude --version)');
 
   if (problems.length) {
     const tail = (r.stderr || r.stdout || '').trim().slice(-500);
-    if (tail) problems.push(`saída: ${tail}`);
+    if (tail) problems.push(`output: ${tail}`);
     return { result: 'failed', version_before, version_after, error: cleanError(problems.join('; '), config) };
   }
   const result = version_before && version_before !== version_after ? 'updated' : 'up_to_date';

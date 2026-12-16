@@ -14,31 +14,31 @@ const MODEL_RE = /^[A-Za-z0-9._:\[\]-]{1,100}$/;
 
 function checkArgs(args, schema) {
   if (args === null || typeof args !== 'object' || Array.isArray(args)) {
-    throw new ToolError('arguments deve ser um objeto');
+    throw new ToolError('arguments must be an object');
   }
   const props = schema.properties;
   for (const k of Object.keys(args)) {
-    if (!(k in props)) throw new ToolError(`parâmetro desconhecido: ${k}`);
+    if (!(k in props)) throw new ToolError(`unknown parameter: ${k}`);
   }
   for (const k of schema.required ?? []) {
-    if (args[k] === undefined || args[k] === null) throw new ToolError(`parâmetro obrigatório ausente: ${k}`);
+    if (args[k] === undefined || args[k] === null) throw new ToolError(`missing required parameter: ${k}`);
   }
   for (const [k, spec] of Object.entries(props)) {
     const v = args[k];
     if (v === undefined || v === null) continue;
     switch (spec.type) {
       case 'string':
-        if (typeof v !== 'string') throw new ToolError(`${k} deve ser string`);
-        if (spec.minLength && v.trim().length < spec.minLength) throw new ToolError(`${k} não pode ser vazio`);
-        if (spec.maxLength && v.length > spec.maxLength) throw new ToolError(`${k} excede ${spec.maxLength} caracteres`);
-        if (spec.enum && !spec.enum.includes(v)) throw new ToolError(`${k} deve ser um de: ${spec.enum.join(', ')}`);
+        if (typeof v !== 'string') throw new ToolError(`${k} must be a string`);
+        if (spec.minLength && v.trim().length < spec.minLength) throw new ToolError(`${k} must not be empty`);
+        if (spec.maxLength && v.length > spec.maxLength) throw new ToolError(`${k} exceeds ${spec.maxLength} characters`);
+        if (spec.enum && !spec.enum.includes(v)) throw new ToolError(`${k} must be one of: ${spec.enum.join(', ')}`);
         break;
       case 'integer':
-        if (!Number.isInteger(v)) throw new ToolError(`${k} deve ser inteiro`);
-        if (spec.minimum !== undefined && v < spec.minimum) throw new ToolError(`${k} deve ser >= ${spec.minimum}`);
+        if (!Number.isInteger(v)) throw new ToolError(`${k} must be an integer`);
+        if (spec.minimum !== undefined && v < spec.minimum) throw new ToolError(`${k} must be >= ${spec.minimum}`);
         break;
       case 'boolean':
-        if (typeof v !== 'boolean') throw new ToolError(`${k} deve ser booleano`);
+        if (typeof v !== 'boolean') throw new ToolError(`${k} must be a boolean`);
         break;
       default:
         break;
@@ -54,7 +54,7 @@ function truncate(text, max) {
 }
 
 function jobIdArg(id) {
-  if (!isValidJobId(id)) throw new ToolError('job_id inválido');
+  if (!isValidJobId(id)) throw new ToolError('invalid job_id');
   return id;
 }
 
@@ -81,12 +81,12 @@ const SCHEMAS = {
       repository: {
         type: 'string',
         minLength: 1,
-        description: 'Repositório: caminho absoluto, "~/..." ou nome relativo à primeira raiz permitida (ex.: "my-project").',
+        description: 'Repository: absolute path, "~/...", or a name relative to the first allowed root (e.g. "my-project").',
       },
-      request: { type: 'string', minLength: 1, maxLength: 50000, description: 'Pedido/prompt para o Claude Code.' },
-      mode: { type: 'string', enum: [...MODES], default: 'read_only', description: 'read_only (padrão) ou work.' },
-      timeout_seconds: { type: 'integer', minimum: 1, description: 'Tempo limite; limitado a max_timeout_seconds.' },
-      model: { type: 'string', minLength: 1, maxLength: 100, description: 'Modelo opcional (ex.: "sonnet", "opus").' },
+      request: { type: 'string', minLength: 1, maxLength: 50000, description: 'Request/prompt for Claude Code.' },
+      mode: { type: 'string', enum: [...MODES], default: 'read_only', description: 'read_only (default) or work.' },
+      timeout_seconds: { type: 'integer', minimum: 1, description: 'Timeout; capped at max_timeout_seconds.' },
+      model: { type: 'string', minLength: 1, maxLength: 100, description: 'Optional model (e.g. "sonnet", "opus").' },
     },
     required: ['repository', 'request'],
     additionalProperties: false,
@@ -94,9 +94,9 @@ const SCHEMAS = {
   claude_get_task: {
     type: 'object',
     properties: {
-      job_id: { type: 'string', minLength: 1, description: 'ID retornado por claude_start_task.' },
-      include_result: { type: 'boolean', default: true, description: 'Incluir o texto final do Claude.' },
-      max_result_chars: { type: 'integer', minimum: 1, default: 20000, description: 'Trunca o resultado neste tamanho.' },
+      job_id: { type: 'string', minLength: 1, description: 'ID returned by claude_start_task.' },
+      include_result: { type: 'boolean', default: true, description: 'Include Claude\'s final text.' },
+      max_result_chars: { type: 'integer', minimum: 1, default: 20000, description: 'Truncate the result to this length.' },
     },
     required: ['job_id'],
     additionalProperties: false,
@@ -104,9 +104,9 @@ const SCHEMAS = {
   claude_continue_task: {
     type: 'object',
     properties: {
-      job_id: { type: 'string', minLength: 1, description: 'Tarefa terminada (completed/failed) a continuar.' },
-      request: { type: 'string', minLength: 1, maxLength: 50000, description: 'Novo pedido na mesma sessão.' },
-      mode: { type: 'string', enum: [...MODES], description: 'Padrão: o modo da tarefa original.' },
+      job_id: { type: 'string', minLength: 1, description: 'Finished task (completed/failed) to continue.' },
+      request: { type: 'string', minLength: 1, maxLength: 50000, description: 'New request in the same session.' },
+      mode: { type: 'string', enum: [...MODES], description: 'Default: the original task\'s mode.' },
       timeout_seconds: { type: 'integer', minimum: 1 },
     },
     required: ['job_id', 'request'],
@@ -115,7 +115,7 @@ const SCHEMAS = {
   claude_list_tasks: {
     type: 'object',
     properties: {
-      limit: { type: 'integer', minimum: 1, default: 20, description: 'Máximo 100.' },
+      limit: { type: 'integer', minimum: 1, default: 20, description: 'Maximum 100.' },
       status: { type: 'string', enum: [...STATUSES] },
     },
     additionalProperties: false,
@@ -144,12 +144,12 @@ export function createTools(ctx) {
     {
       name: 'claude_start_task',
       description:
-        'Inicia uma tarefa do Claude Code em segundo plano num repositório permitido e retorna imediatamente um job_id. ' +
-        'Use claude_get_task para acompanhar.',
+        'Starts a Claude Code task in the background in an allowed repository and immediately returns a job_id. ' +
+        'Use claude_get_task to track it.',
       inputSchema: SCHEMAS.claude_start_task,
       handler: wrap(async (args) => {
         checkArgs(args, SCHEMAS.claude_start_task);
-        if (args.model != null && !MODEL_RE.test(args.model)) throw new ToolError('model inválido');
+        if (args.model != null && !MODEL_RE.test(args.model)) throw new ToolError('invalid model');
         const job = startJob({
           store,
           config: cfg(),
@@ -172,12 +172,12 @@ export function createTools(ctx) {
     },
     {
       name: 'claude_get_task',
-      description: 'Consulta status e resultado de uma tarefa pelo job_id.',
+      description: 'Gets the status and result of a task by job_id.',
       inputSchema: SCHEMAS.claude_get_task,
       handler: wrap(async (args) => {
         checkArgs(args, SCHEMAS.claude_get_task);
         const job = store.get(jobIdArg(args.job_id));
-        if (!job) throw new ToolError('job não encontrado');
+        if (!job) throw new ToolError('job not found');
         return summarizeJob(job, {
           includeResult: args.include_result ?? true,
           maxResultChars: args.max_result_chars ?? 20000,
@@ -187,7 +187,7 @@ export function createTools(ctx) {
     {
       name: 'claude_continue_task',
       description:
-        'Continua uma tarefa terminada na mesma sessão do Claude (--resume). Cria um NOVO job_id com parent_job_id.',
+        'Continues a finished task in the same Claude session (--resume). Creates a NEW job_id with parent_job_id.',
       inputSchema: SCHEMAS.claude_continue_task,
       handler: wrap(async (args) => {
         checkArgs(args, SCHEMAS.claude_continue_task);
@@ -213,7 +213,7 @@ export function createTools(ctx) {
     },
     {
       name: 'claude_list_tasks',
-      description: 'Lista as tarefas mais recentes (mais novas primeiro).',
+      description: 'Lists the most recent tasks (newest first).',
       inputSchema: SCHEMAS.claude_list_tasks,
       handler: wrap(async (args) => {
         checkArgs(args, SCHEMAS.claude_list_tasks);

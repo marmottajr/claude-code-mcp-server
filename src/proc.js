@@ -37,5 +37,5 @@ export function resolveExecutable(bin, envPath) {
       /* next */
     }
   }
-  throw new Error(`executável "${bin}" não encontrado no PATH`);
+  throw new Error(`executable "${bin}" not found in PATH`);
 }

@@ -49,7 +49,7 @@ test('empty and NUL are rejected', () => {
 });
 
 test('symlink inside root pointing outside is rejected', () => {
-  assert.throws(() => resolveRepository('evil-link', config), /fora das raízes/);
+  assert.throws(() => resolveRepository('evil-link', config), /outside the allowed roots/);
 });
 
 test('non-git directory is rejected', () => {

@@ -59,7 +59,7 @@ export function isInsideOrEqual(parent, child) {
 function expandTilde(p, home) {
   if (p === '~') return home;
   if (p.startsWith('~/')) return path.join(home, p.slice(2));
-  if (p.startsWith('~')) throw new GuardError(`expansão "~usuário" não suportada: ${p}`);
+  if (p.startsWith('~')) throw new GuardError(`"~user" expansion is not supported: ${p}`);
   return p;
 }
 
@@ -70,7 +70,7 @@ function expandTilde(p, home) {
  * lexically. Dangling symlinks are followed to their (missing) target.
  */
 export function resolveReal(p, base, home) {
-  if (typeof p !== 'string' || p.includes('\0')) throw new GuardError('caminho inválido');
+  if (typeof p !== 'string' || p.includes('\0')) throw new GuardError('invalid path');
   let s = expandTilde(p, home);
   if (!path.isAbsolute(s)) s = `${base}/${s}`;
   let budget = MAX_SYMLINKS;
@@ -129,20 +129,20 @@ export function protectedDirs({ home, mcpHome }) {
 }
 
 /** Returns a deny reason or null. */
-function checkPath(p, ctx, label = 'caminho') {
-  if (typeof p !== 'string' || p === '') return `${label} inválido`;
+function checkPath(p, ctx, label = 'path') {
+  if (typeof p !== 'string' || p === '') return `invalid ${label}`;
   if (DEV_OK.has(p)) return null;
   let real;
   try {
     real = resolveReal(p, ctx.base, ctx.home);
   } catch (e) {
-    return e instanceof GuardError ? e.message : `não foi possível resolver ${p}`;
+    return e instanceof GuardError ? e.message : `could not resolve ${p}`;
   }
   for (const d of ctx.protected) {
-    if (isInsideOrEqual(d, real)) return `acesso negado a diretório protegido: ${p} -> ${real}`;
+    if (isInsideOrEqual(d, real)) return `access denied to protected directory: ${p} -> ${real}`;
   }
   if (!isInsideOrEqual(ctx.repo, real)) {
-    return `caminho fora do repositório da tarefa: ${p} -> ${real} (repositório: ${ctx.repo})`;
+    return `path outside the task repository: ${p} -> ${real} (repository: ${ctx.repo})`;
   }
   return null;
 }
@@ -159,8 +159,8 @@ function checkGlobPattern(pattern, ctx, label) {
   const i = pattern.search(GLOB_CHARS);
   const head = i < 0 ? pattern : pattern.slice(0, i);
   const tail = i < 0 ? '' : pattern.slice(i);
-  if (tail.includes('..')) return `${label} com ".." após curinga não é permitido: ${pattern}`;
-  if (/[{,]\s*[/~]/.test(tail)) return `${label} com alternativa absoluta não é permitido: ${pattern}`;
+  if (tail.includes('..')) return `${label} with ".." after a wildcard is not allowed: ${pattern}`;
+  if (/[{,]\s*[/~]/.test(tail)) return `${label} with an absolute alternative is not allowed: ${pattern}`;
   const prefix = i < 0 ? head : head.slice(0, head.lastIndexOf('/') + 1);
   return checkPath(prefix === '' ? '.' : prefix, ctx, label);
 }
@@ -187,7 +187,7 @@ export function tokenizeShell(cmd) {
   const checkDollar = (next) => {
     if (next === undefined) return false;
     if (/[({A-Za-z0-9_@*#?$!'"-]/.test(next)) {
-      throw new GuardError('substituição de comando/variável ($...) não é permitida: não dá para resolver o caminho estaticamente');
+      throw new GuardError('command/variable substitution ($...) is not allowed: the path cannot be resolved statically');
     }
     return false;
   };
@@ -213,7 +213,7 @@ export function tokenizeShell(cmd) {
     }
     if (c === "'") {
       const j = cmd.indexOf("'", i + 1);
-      if (j < 0) throw new GuardError('aspas simples sem fechamento');
+      if (j < 0) throw new GuardError('unterminated single quote');
       value += cmd.slice(i + 1, j);
       raw += '\u0001'.repeat(j - i - 1);
       inWord = true;
@@ -224,13 +224,13 @@ export function tokenizeShell(cmd) {
       i++;
       inWord = true;
       for (;;) {
-        if (i >= n) throw new GuardError('aspas duplas sem fechamento');
+        if (i >= n) throw new GuardError('unterminated double quote');
         const d = cmd[i];
         if (d === '"') {
           i++;
           break;
         }
-        if (d === '`') throw new GuardError('substituição por crases não é permitida');
+        if (d === '`') throw new GuardError('backtick substitution is not allowed');
         if (d === '$') checkDollar(cmd[i + 1]);
         if (d === '\\' && i + 1 < n && '$`"\\\n'.includes(cmd[i + 1])) {
           if (cmd[i + 1] !== '\n') {
@@ -246,7 +246,7 @@ export function tokenizeShell(cmd) {
       }
       continue;
     }
-    if (c === '`') throw new GuardError('substituição por crases não é permitida');
+    if (c === '`') throw new GuardError('backtick substitution is not allowed');
     if (c === '$') checkDollar(cmd[i + 1]);
     if (/\s/.test(c) || ';&|<>()'.includes(c)) {
       push();
@@ -308,10 +308,10 @@ function expandGlob(word, raw, ctx) {
   let first = 0;
   if (word.startsWith('/')) bases = ['/'];
   else if (word === '~' || word.startsWith('~/')) {
-    if (/[*?[]/.test(segs[0].raw)) throw new GuardError(`glob inválido: ${word}`);
+    if (/[*?[]/.test(segs[0].raw)) throw new GuardError(`invalid glob: ${word}`);
     bases = [ctx.home];
     first = 1;
-  } else if (word.startsWith('~')) throw new GuardError(`expansão "~usuário" não suportada: ${word}`);
+  } else if (word.startsWith('~')) throw new GuardError(`"~user" expansion is not supported: ${word}`);
   else bases = [ctx.base];
   let count = 0;
   for (let k = first; k < segs.length; k++) {
@@ -322,13 +322,13 @@ function expandGlob(word, raw, ctx) {
       bases = bases.map((b) => `${b}/${seg}`);
       continue;
     }
-    if (seg.includes('**')) throw new GuardError(`glob recursivo "**" não é permitido: ${word}`);
+    if (seg.includes('**')) throw new GuardError(`recursive glob "**" is not allowed: ${word}`);
     const re = segmentRegex(seg);
-    if (!re) throw new GuardError(`glob inválido: ${word}`);
+    if (!re) throw new GuardError(`invalid glob: ${word}`);
     // Shells only match a leading "." explicitly; a segment starting with "."
     // (or a bracket) could expand to "..".
     if ((seg[0] === '.' || seg[0] === '[') && re.test('..')) {
-      throw new GuardError(`glob que pode casar com "..": ${word}`);
+      throw new GuardError(`glob that may match "..": ${word}`);
     }
     const next = [];
     for (const b of bases) {
@@ -364,8 +364,8 @@ function existsRel(v, ctx) {
 
 function checkBashWord(w, ctx) {
   const { value, raw } = w;
-  if (raw.startsWith('=') && value.length > 1) return `expansão "=comando" não é permitida: ${value}`;
-  if (/\{[^}]*(,|\.\.)[^}]*\}/.test(raw)) return `expansão de chaves não é permitida: ${value}`;
+  if (raw.startsWith('=') && value.length > 1) return `"=command" expansion is not allowed: ${value}`;
+  if (/\{[^}]*(,|\.\.)[^}]*\}/.test(raw)) return `brace expansion is not allowed: ${value}`;
   const candidates = [value];
   const eq = value.match(/^(?:-{1,2}[^=]*|[A-Za-z_][A-Za-z0-9_]*)=(.*)$/s);
   if (eq) candidates.push(eq[1]);
@@ -378,7 +378,7 @@ function checkBashWord(w, ctx) {
     try {
       matches = expandGlob(value, raw, ctx);
     } catch (e) {
-      return e instanceof GuardError ? e.message : `glob inválido: ${value}`;
+      return e instanceof GuardError ? e.message : `invalid glob: ${value}`;
     }
     for (const m of matches) {
       const r = checkPath(m, ctx);
@@ -397,18 +397,18 @@ function checkBashWord(w, ctx) {
 }
 
 function checkBash(command, ctx) {
-  if (typeof command !== 'string') return 'comando Bash inválido';
-  if (command.includes('\0')) return 'comando Bash contém NUL';
+  if (typeof command !== 'string') return 'invalid Bash command';
+  if (command.includes('\0')) return 'Bash command contains NUL';
   let tokens;
   try {
     tokens = tokenizeShell(command);
   } catch (e) {
-    return e instanceof GuardError ? e.message : 'comando Bash não pôde ser analisado';
+    return e instanceof GuardError ? e.message : 'Bash command could not be parsed';
   }
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
     if (t.type !== 'word') continue;
-    if (t.raw === 'pushd' || t.raw === 'popd') return `${t.value} não é permitido`;
+    if (t.raw === 'pushd' || t.raw === 'popd') return `${t.value} is not allowed`;
     if (t.raw === 'cd') {
       // cd [-L|-P|-e|-@]... dir : the target must exist (no CDPATH) and be checked.
       let j = i + 1;
@@ -416,10 +416,10 @@ function checkBash(command, ctx) {
       if (j < tokens.length && tokens[j].type === 'word' && tokens[j].value === '--') j++;
       const arg = tokens[j];
       if (!arg || arg.type !== 'word' || arg.value === '-' || arg.value === '') {
-        return '"cd" sem diretório (ou "cd -") não é permitido';
+        return '"cd" without a directory (or "cd -") is not allowed';
       }
       if (!path.isAbsolute(arg.value) && !arg.value.startsWith('~') && !existsRel(arg.value, ctx)) {
-        return `cd para diretório inexistente não é permitido: ${arg.value}`;
+        return `cd to a nonexistent directory is not allowed: ${arg.value}`;
       }
     }
     const r = checkBashWord(t, ctx);
@@ -449,7 +449,7 @@ export function checkToolUse({ toolName, toolInput, cwd, repo, home = os.homedir
     let realRepo;
     try {
       realRepo = fs.realpathSync.native(repo);
-      if (!fs.statSync(realRepo).isDirectory()) return deny('--repo não é um diretório');
+      if (!fs.statSync(realRepo).isDirectory()) return deny('--repo is not a directory');
     } catch {
       return deny(`--repo inexistente: ${repo}`);
     }
@@ -482,12 +482,12 @@ export function checkToolUse({ toolName, toolInput, cwd, repo, home = os.homedir
         ? { ...ctx, base: resolveReal(input.path, ctx.base, home) }
         : ctx;
       if (toolName === 'Glob') {
-        if (input.pattern !== undefined && typeof input.pattern !== 'string') return deny('pattern inválido');
+        if (input.pattern !== undefined && typeof input.pattern !== 'string') return deny('invalid pattern');
         const r = checkGlobPattern(input.pattern, sub, 'pattern');
         if (r) return deny(r);
       }
       if (toolName === 'Grep' && input.glob !== undefined && input.glob !== null) {
-        if (typeof input.glob !== 'string') return deny('glob inválido');
+        if (typeof input.glob !== 'string') return deny('invalid glob');
         const r = checkGlobPattern(input.glob, sub, 'glob');
         if (r) return deny(r);
       }
@@ -497,7 +497,7 @@ export function checkToolUse({ toolName, toolInput, cwd, repo, home = os.homedir
     const r = checkBash(input.command, ctx);
     return r ? deny(r) : { decision: null, reason: null };
   } catch (e) {
-    return deny(`erro interno: ${e?.message || e}`);
+    return deny(`internal error: ${e?.message || e}`);
   }
 }
 
@@ -536,9 +536,9 @@ async function main() {
     try {
       input = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     } catch {
-      return emitDeny('entrada JSON inválida');
+      return emitDeny('invalid JSON input');
     }
-    if (!input || typeof input !== 'object') return emitDeny('entrada JSON inválida');
+    if (!input || typeof input !== 'object') return emitDeny('invalid JSON input');
     const mcpHome = [...args.mcpHome];
     if (process.env.CLAUDE_CODE_MCP_HOME) mcpHome.push(process.env.CLAUDE_CODE_MCP_HOME);
     const res = checkToolUse({
@@ -555,7 +555,7 @@ async function main() {
     }
     process.exitCode = 0;
   } catch (e) {
-    emitDeny(`erro interno: ${e?.message || e}`);
+    emitDeny(`internal error: ${e?.message || e}`);
   }
 }
 

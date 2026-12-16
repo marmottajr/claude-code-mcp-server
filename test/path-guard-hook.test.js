@@ -55,7 +55,7 @@ function passes(toolName, toolInput, extra) {
 
 test('Read: absolute path outside the repo is denied', () => {
   const r = denied('Read', { file_path: path.join(outside, 'secret.txt') });
-  assert.match(r.reason, /fora do repositório/);
+  assert.match(r.reason, /outside the task repository/);
   denied('Read', { file_path: '/etc/hosts' });
 });
 
@@ -126,7 +126,7 @@ test('~/.ssh and the data dir are always denied, even via symlink inside the rep
   denied('Read', { file_path: path.join(home, '.claude-code-mcp', 'config.json') });
   denied('Read', { file_path: path.join(mcpHome, 'config.json') });
   const r = denied('Read', { file_path: 'sshlink/id_ed25519' });
-  assert.match(r.reason, /protegido/);
+  assert.match(r.reason, /protected directory/);
   denied('Read', { file_path: 'mcplink/config.json' });
   denied('Grep', { pattern: 'x', path: 'sshlink' });
   denied('Bash', { command: 'cat sshlink/id_ed25519' });

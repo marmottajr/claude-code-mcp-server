@@ -60,14 +60,14 @@ export function resolvedRoots(config) {
  */
 export function resolveRepository(input, config) {
   if (typeof input !== 'string' || input.trim() === '') {
-    throw new RepoError('repository é obrigatório');
+    throw new RepoError('repository is required');
   }
-  if (input.includes('\0')) throw new RepoError('repository contém caractere NUL');
+  if (input.includes('\0')) throw new RepoError('repository contains a NUL character');
   if (input.split(/[\\/]+/).some((seg) => seg === '..')) {
-    throw new RepoError('repository não pode conter segmentos ".."');
+    throw new RepoError('repository must not contain ".." segments');
   }
   const roots = resolvedRoots(config);
-  if (roots.length === 0) throw new RepoError('nenhum allowed_root existente na configuração');
+  if (roots.length === 0) throw new RepoError('no existing allowed_root in the configuration');
 
   let candidate;
   if (input === '~' || input.startsWith('~/')) candidate = expandHome(input);
@@ -78,18 +78,18 @@ export function resolveRepository(input, config) {
   try {
     real = fs.realpathSync.native(candidate);
   } catch {
-    throw new RepoError(`repositório não encontrado: ${input}`);
+    throw new RepoError(`repository not found: ${input}`);
   }
   if (!roots.some((root) => isStrictlyInside(root, real))) {
-    throw new RepoError(`repositório fora das raízes permitidas: ${input}`);
+    throw new RepoError(`repository outside the allowed roots: ${input}`);
   }
   let st;
   try {
     st = fs.statSync(real);
   } catch {
-    throw new RepoError(`repositório não encontrado: ${input}`);
+    throw new RepoError(`repository not found: ${input}`);
   }
-  if (!st.isDirectory()) throw new RepoError(`repository não é um diretório: ${input}`);
-  if (!isGitWorkTree(real)) throw new RepoError(`não é um repositório git: ${input}`);
+  if (!st.isDirectory()) throw new RepoError(`repository is not a directory: ${input}`);
+  if (!isGitWorkTree(real)) throw new RepoError(`not a git repository: ${input}`);
   return real;
 }

@@ -106,7 +106,7 @@ export const GUARD_HOOK_TIMEOUT_S = 15;
 
 /** POSIX shell single-quoting. */
 export function shellQuote(s) {
-  if (typeof s !== 'string' || s.includes('\0')) throw new Error('valor inválido para quoting');
+  if (typeof s !== 'string' || s.includes('\0')) throw new Error('invalid value for quoting');
   return `'${s.replace(/'/g, `'\\''`)}'`;
 }
 
@@ -118,7 +118,7 @@ export function shellQuote(s) {
  */
 export function buildGuardSettings({ repo, nodeBin = process.execPath, hookPath, mcpHome = null } = {}) {
   for (const [k, v] of [['repo', repo], ['nodeBin', nodeBin], ['hookPath', hookPath]]) {
-    if (typeof v !== 'string' || v === '' || !v.startsWith('/')) throw new Error(`${k} inválido para a guarda de caminhos`);
+    if (typeof v !== 'string' || v === '' || !v.startsWith('/')) throw new Error(`invalid ${k} for the path guard`);
   }
   const parts = [shellQuote(nodeBin), shellQuote(hookPath), '--repo', shellQuote(repo)];
   if (mcpHome) parts.push('--mcp-home', shellQuote(mcpHome));
@@ -143,9 +143,9 @@ export function buildGuardSettings({ repo, nodeBin = process.execPath, hookPath,
 }
 
 export const READ_ONLY_SYSTEM_PROMPT =
-  'Esta é uma revisão SOMENTE LEITURA (read-only). Não modifique, crie, renomeie ' +
-  'nem apague nenhum arquivo, não faça commits e não execute comandos que alterem ' +
-  'o repositório ou o sistema. Apenas leia, analise e responda.';
+  'This is a READ-ONLY review. Do not modify, create, rename ' +
+  'or delete any file, do not make commits, and do not run commands that change ' +
+  'the repository or the system. Only read, analyze and respond.';
 
 export const SETTING_SOURCES = Object.freeze(['user', 'project', 'local']);
 export const DEFAULT_SETTING_SOURCES = 'user';
@@ -181,9 +181,9 @@ function cleanList(list) {
  * @returns {string[]} argv (without the executable). The prompt goes via stdin.
  */
 export function buildClaudeArgs({ mode, prompt, sessionId = null, model = null, config = {}, settingsPath } = {}) {
-  if (!MODES.includes(mode)) throw new Error(`modo inválido: ${mode}`);
+  if (!MODES.includes(mode)) throw new Error(`invalid mode: ${mode}`);
   if (typeof settingsPath !== 'string' || settingsPath.trim() === '' || /[\0\r\n]/.test(settingsPath)) {
-    throw new Error('settingsPath é obrigatório (guarda de caminhos)');
+    throw new Error('settingsPath is required (path guard)');
   }
   if (prompt !== undefined && (typeof prompt !== 'string' || prompt.trim() === '')) {
     throw new Error('prompt vazio');
@@ -212,7 +212,7 @@ export function buildClaudeArgs({ mode, prompt, sessionId = null, model = null, 
   args.push('--permission-prompts', 'none');
   // Do not load .claude/settings*.json from the target repo (could widen permissions).
   const sources = normalizeSettingSources(config.setting_sources ?? DEFAULT_SETTING_SOURCES);
-  if (!sources) throw new Error('setting_sources inválido');
+  if (!sources) throw new Error('invalid setting_sources');
   args.push('--setting-sources', sources);
   // Path guard hook (PreToolUse). Flag settings are loaded regardless of --setting-sources.
   args.push('--settings', settingsPath);
@@ -223,20 +223,20 @@ export function buildClaudeArgs({ mode, prompt, sessionId = null, model = null, 
   const m = model ?? config.model ?? null;
   if (m) {
     if (typeof m !== 'string' || !/^[A-Za-z0-9._:\[\]-]{1,100}$/.test(m)) {
-      throw new Error('model inválido');
+      throw new Error('invalid model');
     }
     args.push('--model', m);
   }
   if (sessionId) {
     if (typeof sessionId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(sessionId)) {
-      throw new Error('session_id inválido');
+      throw new Error('invalid session_id');
     }
     args.push('--resume', sessionId);
   }
 
   for (const a of args) {
     if (FORBIDDEN_RE.test(a) && a !== READ_ONLY_SYSTEM_PROMPT) {
-      throw new Error('argv proibido: bypass de permissões não é permitido');
+      throw new Error('forbidden argv: permission bypass is not allowed');
     }
   }
   return args;

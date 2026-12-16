@@ -33,7 +33,7 @@ export function createMcpServer({ tools, config = null, log = () => {} }) {
       const obj = await tool.handler(args);
       return { content: [{ type: 'text', text: JSON.stringify(obj, null, 2) }], structuredContent: obj };
     } catch (e) {
-      const msg = e instanceof ToolError ? e.message : `erro interno: ${e?.message || e}`;
+      const msg = e instanceof ToolError ? e.message : `internal error: ${e?.message || e}`;
       if (!(e instanceof ToolError)) log(`tool ${params.name} failed: ${redactSecrets(String(e?.stack || e), config)}`);
       const safe = redactSecrets(msg, config);
       return { content: [{ type: 'text', text: safe }], isError: true };
@@ -68,8 +68,8 @@ export function createMcpServer({ tools, config = null, log = () => {} }) {
           capabilities: { tools: {} },
           serverInfo: { name: 'claude-code-mcp', version: VERSION },
           instructions:
-            'Use claude_start_task para iniciar uma tarefa (retorna job_id imediatamente), ' +
-            'claude_get_task para consultar, claude_continue_task para continuar a sessão e claude_list_tasks para listar.',
+            'Use claude_start_task to start a task (returns job_id immediately), ' +
+            'claude_get_task to check on it, claude_continue_task to continue the session and claude_list_tasks to list tasks.',
         });
       }
       case 'ping':
@@ -80,11 +80,11 @@ export function createMcpServer({ tools, config = null, log = () => {} }) {
         });
       case 'tools/call': {
         if (params === null || typeof params !== 'object' || typeof params.name !== 'string') {
-          return rpcError(id, ERR.INVALID_PARAMS, 'Invalid params: "name" é obrigatório');
+          return rpcError(id, ERR.INVALID_PARAMS, 'Invalid params: "name" is required');
         }
         if (!byName.has(params.name)) return rpcError(id, ERR.INVALID_PARAMS, `Unknown tool: ${params.name}`);
         if (params.arguments !== undefined && (params.arguments === null || typeof params.arguments !== 'object' || Array.isArray(params.arguments))) {
-          return rpcError(id, ERR.INVALID_PARAMS, 'Invalid params: "arguments" deve ser objeto');
+          return rpcError(id, ERR.INVALID_PARAMS, 'Invalid params: "arguments" must be an object');
         }
         return rpcResult(id, await callTool(params));
       }
@@ -167,9 +167,9 @@ function send(res, status, body, extraHeaders = {}) {
  * @returns {{server: http.Server, listen: () => Promise<{address: string, port: number}>, close: () => Promise<void>}}
  */
 export function createHttpTransport(mcpServer, { token, host = HTTP_HOST, port = 8765, log = () => {} } = {}) {
-  if (host !== HTTP_HOST) throw new Error(`o transporte HTTP só pode escutar em ${HTTP_HOST}`);
+  if (host !== HTTP_HOST) throw new Error(`the HTTP transport may only listen on ${HTTP_HOST}`);
   if (typeof token !== 'string' || token.length < 16) {
-    throw new Error('http_token não configurado (mínimo 16 caracteres) em config.json; recusando iniciar HTTP');
+    throw new Error('http_token not configured (minimum 16 characters) in config.json; refusing to start HTTP');
   }
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');

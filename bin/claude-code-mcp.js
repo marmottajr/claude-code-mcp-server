@@ -9,18 +9,18 @@ import { maybeUpdateClaude, readUpdateState, updateArgv } from '../src/updater.j
 const log = (...a) => console.error('[claude-code-mcp]', ...a);
 
 function usage() {
-  console.error(`Uso: claude-code-mcp [comando]
+  console.error(`Usage: claude-code-mcp [command]
 
-Comandos:
-  stdio                 (padrão) servidor MCP via stdin/stdout
-  http [--port 8765]    servidor MCP via HTTP em ${HTTP_HOST} (exige http_token)
-  init                  cria ~/.claude-code-mcp e config.json (modo 600), sem sobrescrever
-  list [--limit N] [--status S]   lista tarefas
-  status <job_id>       mostra uma tarefa
-  update-status         mostra o estado da atualização automática do Claude Code
-  update-check [--force]  verifica/atualiza o Claude Code agora (--force ignora o intervalo;
-                        nunca atualiza com outra tarefa rodando)
-  worker <job_id>       (interno) executa uma tarefa`);
+Commands:
+  stdio                 (default) MCP server over stdin/stdout
+  http [--port 8765]    MCP server over HTTP on ${HTTP_HOST} (requires http_token)
+  init                  creates ~/.claude-code-mcp and config.json (mode 600), without overwriting
+  list [--limit N] [--status S]   lists tasks
+  status <job_id>       shows a task
+  update-status         shows the state of the Claude Code auto-update
+  update-check [--force]  checks for/applies a Claude Code update now (--force ignores the interval;
+                        never updates while another task is running)
+  worker <job_id>       (internal) runs a task`);
 }
 
 const BOOL_FLAGS = new Set(['force']);
@@ -55,18 +55,18 @@ async function main() {
       const ctx = setup();
       const server = createMcpServer({ tools: createTools(ctx), config: ctx.config, log });
       startStdio(server);
-      log(`stdio pronto (dados em ${ctx.home})`);
+      log(`stdio ready (data in ${ctx.home})`);
       return;
     }
     case 'http': {
       const ctx = setup();
-      if (flags.host && flags.host !== HTTP_HOST) throw new Error(`host permitido apenas: ${HTTP_HOST}`);
+      if (flags.host && flags.host !== HTTP_HOST) throw new Error(`only allowed host: ${HTTP_HOST}`);
       const port = flags.port !== undefined ? Number(flags.port) : 8765;
-      if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('--port inválida');
+      if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('invalid --port');
       const server = createMcpServer({ tools: createTools(ctx), config: ctx.config, log });
       const t = createHttpTransport(server, { token: ctx.config.http_token, port, log });
       const addr = await t.listen();
-      log(`HTTP escutando em http://${addr.address}:${addr.port}/mcp`);
+      log(`HTTP listening on http://${addr.address}:${addr.port}/mcp`);
       const stop = () => t.close().then(() => process.exit(0));
       process.on('SIGINT', stop);
       process.on('SIGTERM', stop);
@@ -75,7 +75,7 @@ async function main() {
     case 'init': {
       const home = getHome();
       const r = initConfig(home);
-      console.log(r.created ? `Criado ${r.file} (modo 600). Edite-o para configurar.` : `${r.file} já existe; nada alterado.`);
+      console.log(r.created ? `Created ${r.file} (mode 600). Edit it to configure.` : `${r.file} already exists; nothing changed.`);
       return;
     }
     case 'list': {
@@ -91,10 +91,10 @@ async function main() {
     }
     case 'status': {
       const id = rest[0];
-      if (!isValidJobId(id)) throw new Error('job_id inválido');
+      if (!isValidJobId(id)) throw new Error('invalid job_id');
       const { store } = setup();
       const job = store.get(id);
-      if (!job) throw new Error('job não encontrado');
+      if (!job) throw new Error('job not found');
       console.log(JSON.stringify(summarizeJob(job), null, 2));
       return;
     }
@@ -118,7 +118,7 @@ async function main() {
     }
     case 'worker': {
       const id = rest[0];
-      if (!isValidJobId(id)) throw new Error('job_id inválido');
+      if (!isValidJobId(id)) throw new Error('invalid job_id');
       await runWorker(id, { home: getHome() });
       return;
     }
@@ -141,6 +141,6 @@ main().catch((e) => {
   } catch {
     /* ignore */
   }
-  console.error(`[claude-code-mcp] erro: ${redactSecrets(msg, cfg)}`);
+  console.error(`[claude-code-mcp] error: ${redactSecrets(msg, cfg)}`);
   process.exit(1);
 });

@@ -370,7 +370,7 @@ export async function runWorker(jobId, opts = {}) {
   const home = opts.home ?? getHome();
   const store = new JobStore(home);
   const job = store.read(jobId);
-  if (!job) throw new Error('job não encontrado');
+  if (!job) throw new Error('job not found');
   if (job.status !== 'queued') return job;
 
   job.worker_pid = process.pid;

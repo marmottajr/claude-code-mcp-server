@@ -58,11 +58,11 @@ test('tools/call validation errors', async () => {
     ['claude_start_task', { repository: 'repo' }, /request/],
     ['claude_start_task', { repository: 'repo', request: 'x', mode: 'yolo' }, /mode/],
     ['claude_start_task', { repository: 'repo', request: 'x'.repeat(50001) }, /50000/],
-    ['claude_start_task', { repository: 'repo', request: 'x', extra: 1 }, /desconhecido/],
-    ['claude_start_task', { repository: '/etc', request: 'x' }, /fora das raízes/],
+    ['claude_start_task', { repository: 'repo', request: 'x', extra: 1 }, /unknown parameter/],
+    ['claude_start_task', { repository: '/etc', request: 'x' }, /outside the allowed roots/],
     ['claude_start_task', { repository: '../x', request: 'x' }, /\.\./],
-    ['claude_get_task', { job_id: '../../etc/passwd' }, /job_id inválido/],
-    ['claude_get_task', { job_id: 'job_doesnotexist' }, /não encontrado/],
+    ['claude_get_task', { job_id: '../../etc/passwd' }, /invalid job_id/],
+    ['claude_get_task', { job_id: 'job_doesnotexist' }, /not found/],
     ['claude_list_tasks', { status: 'weird' }, /status/],
   ];
   for (const [name, args, re] of cases) {

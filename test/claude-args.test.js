@@ -88,7 +88,7 @@ test('prompt is not in argv (sent via stdin) and lists are single elements', () 
 });
 
 test('invalid mode throws; model added', () => {
-  assert.throws(() => buildClaudeArgs({ settingsPath: SP, mode: 'yolo', prompt: 'x' }), /modo inválido/);
+  assert.throws(() => buildClaudeArgs({ settingsPath: SP, mode: 'yolo', prompt: 'x' }), /invalid mode/);
   assert.throws(() => buildClaudeArgs({ settingsPath: SP, mode: 'work', prompt: 'x', model: 'a b' }), /model/);
   const args = buildClaudeArgs({ settingsPath: SP, mode: 'work', prompt: 'x', config: { model: 'opus' } });
   assert.equal(args[args.indexOf('--model') + 1], 'opus');

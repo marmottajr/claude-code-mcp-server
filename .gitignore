@@ -10,7 +10,7 @@ logs/
 slots/
 .DS_Store
 
-# Segredos de deploy (nunca versionar)
+# Deployment secrets (never commit)
 secrets/
 *.token
 cf_tunnel_token

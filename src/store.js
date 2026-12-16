@@ -11,7 +11,7 @@ export function isValidJobId(id) {
 }
 
 export function assertJobId(id) {
-  if (!isValidJobId(id)) throw new Error('job_id inválido');
+  if (!isValidJobId(id)) throw new Error('invalid job_id');
   return id;
 }
 
@@ -186,7 +186,7 @@ export class JobStore {
   list({ limit = 20, status } = {}) {
     const n = Math.max(1, Math.min(100, Number.isInteger(limit) ? limit : 20));
     if (status !== undefined && status !== null && !STATUSES.includes(status)) {
-      throw new Error('status inválido');
+      throw new Error('invalid status');
     }
     let names;
     try {

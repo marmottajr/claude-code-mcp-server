@@ -85,24 +85,24 @@ function isPlaceholder(v) {
 function optString(cfg, key) {
   const v = cfg[key];
   if (v === undefined || v === null || isPlaceholder(v)) return null;
-  if (typeof v !== 'string') throw new ConfigError(`config: "${key}" deve ser string`);
+  if (typeof v !== 'string') throw new ConfigError(`config: "${key}" must be a string`);
   return v;
 }
 
 function posInt(cfg, key, min = 1) {
   const v = cfg[key] ?? DEFAULTS[key];
   if (!Number.isInteger(v) || v < min) {
-    throw new ConfigError(`config: "${key}" deve ser inteiro >= ${min}`);
+    throw new ConfigError(`config: "${key}" must be an integer >= ${min}`);
   }
   return v;
 }
 
 function toolList(cfg, key) {
   const v = cfg[key] ?? [];
-  if (!Array.isArray(v)) throw new ConfigError(`config: "${key}" deve ser um array de strings`);
+  if (!Array.isArray(v)) throw new ConfigError(`config: "${key}" must be an array of strings`);
   for (const t of v) {
     if (typeof t !== 'string' || t.trim() === '' || /[\0\r\n]/.test(t)) {
-      throw new ConfigError(`config: "${key}" contém uma entrada inválida`);
+      throw new ConfigError(`config: "${key}" contains an invalid entry`);
     }
   }
   return v.map((t) => t.trim());
@@ -111,15 +111,15 @@ function toolList(cfg, key) {
 /** Validates and fills defaults. Does not touch the filesystem. */
 export function normalizeConfig(raw = {}) {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new ConfigError('config: o arquivo deve conter um objeto JSON');
+    throw new ConfigError('config: the file must contain a JSON object');
   }
   const roots = raw.allowed_roots ?? DEFAULTS.allowed_roots;
   if (!Array.isArray(roots) || roots.length === 0 || roots.some((r) => typeof r !== 'string' || !r)) {
-    throw new ConfigError('config: "allowed_roots" deve ser um array não vazio de strings');
+    throw new ConfigError('config: "allowed_roots" must be a non-empty array of strings');
   }
   const allowed_roots = roots.map((r) => {
     const p = expandHome(r);
-    if (!path.isAbsolute(p)) throw new ConfigError(`config: allowed_root não é absoluto: ${r}`);
+    if (!path.isAbsolute(p)) throw new ConfigError(`config: allowed_root is not absolute: ${r}`);
     return path.resolve(p);
   });
 
@@ -130,15 +130,15 @@ export function normalizeConfig(raw = {}) {
     try {
       u = new URL(webhook_url);
     } catch {
-      throw new ConfigError('config: "webhook_url" inválida');
+      throw new ConfigError('config: invalid "webhook_url"');
     }
     if (u.protocol !== 'http:' && u.protocol !== 'https:') {
-      throw new ConfigError('config: "webhook_url" deve usar http ou https');
+      throw new ConfigError('config: "webhook_url" must use http or https');
     }
   }
   const model = optString(raw, 'model');
   if (model && !/^[A-Za-z0-9._:\[\]-]{1,100}$/.test(model)) {
-    throw new ConfigError('config: "model" inválido');
+    throw new ConfigError('config: invalid "model"');
   }
 
   let setting_sources = DEFAULT_SETTING_SOURCES;
@@ -146,21 +146,21 @@ export function normalizeConfig(raw = {}) {
   if (ssRaw !== undefined && ssRaw !== null && !isPlaceholder(ssRaw)) {
     setting_sources = normalizeSettingSources(ssRaw);
     if (!setting_sources) {
-      throw new ConfigError('config: "setting_sources" deve ser uma lista separada por vírgulas de user|project|local');
+      throw new ConfigError('config: "setting_sources" must be a comma-separated list of user|project|local');
     }
   }
 
   const auto_update = raw.auto_update ?? DEFAULTS.auto_update;
-  if (typeof auto_update !== 'boolean') throw new ConfigError('config: "auto_update" deve ser booleano');
+  if (typeof auto_update !== 'boolean') throw new ConfigError('config: "auto_update" must be a boolean');
   const update_check_interval_hours = raw.update_check_interval_hours ?? DEFAULTS.update_check_interval_hours;
   if (typeof update_check_interval_hours !== 'number' || !Number.isFinite(update_check_interval_hours) || update_check_interval_hours < 1) {
-    throw new ConfigError('config: "update_check_interval_hours" deve ser um número >= 1');
+    throw new ConfigError('config: "update_check_interval_hours" must be a number >= 1');
   }
   let update_command = null;
   if (raw.update_command !== undefined && raw.update_command !== null) {
     const uc = raw.update_command;
     if (!Array.isArray(uc) || uc.length === 0 || uc.some((a) => typeof a !== 'string' || /[\0\r\n]/.test(a)) || uc[0].trim() === '') {
-      throw new ConfigError('config: "update_command" deve ser null ou um array não vazio de strings (argv, sem shell)');
+      throw new ConfigError('config: "update_command" must be null or a non-empty array of strings (argv, no shell)');
     }
     update_command = [...uc];
   }
@@ -203,24 +203,24 @@ export function loadConfig(home = getHome()) {
     st = fs.statSync(file);
   } catch (e) {
     if (e.code === 'ENOENT') return normalizeConfig({});
-    throw new ConfigError(`não foi possível ler ${file}: ${e.code || e.message}`);
+    throw new ConfigError(`could not read ${file}: ${e.code || e.message}`);
   }
-  if (!st.isFile()) throw new ConfigError(`${file} não é um arquivo regular`);
+  if (!st.isFile()) throw new ConfigError(`${file} is not a regular file`);
   if ((st.mode & 0o077) !== 0) {
     throw new ConfigError(
-      `permissões inseguras em ${file} (modo ${(st.mode & 0o777).toString(8)}). ` +
-        `Execute: chmod 600 ${file}`,
+      `insecure permissions on ${file} (mode ${(st.mode & 0o777).toString(8)}). ` +
+        `Run: chmod 600 ${file}`,
     );
   }
   if (typeof process.getuid === 'function' && st.uid !== process.getuid()) {
-    throw new ConfigError(`${file} pertence a outro usuário; recusando carregar`);
+    throw new ConfigError(`${file} is owned by another user; refusing to load`);
   }
   let raw;
   try {
     raw = JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch {
     // Never echo file content (may contain secrets).
-    throw new ConfigError(`${file} não é um JSON válido`);
+    throw new ConfigError(`${file} is not valid JSON`);
   }
   return normalizeConfig(raw);
 }
